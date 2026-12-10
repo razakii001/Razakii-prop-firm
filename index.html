@@ -11,7 +11,7 @@
 </head>
 <body>
 <header class="wrap nav"><a class="brand" href="#">RAZAKII<b>.</b></a><nav class="navlinks"><a href="#challenges">Challenges</a><a href="#how">How it works</a><a href="#rules">Rules</a></nav><div style="display:flex;gap:10px;align-items:center"><button class="btn ghost" id="loginOpen">Login</button><button class="btn" id="registerOpen">Register</button></div></header>
-<section class="wrap dashboard" id="dashboard"><div class="dash-top"><div><div class="eyebrow">Trader workspace</div><h1 style="margin:8px 0">Welcome, <span id="dashName">Trader</span></h1><div class="muted" id="dashEmail"></div></div><span class="status">ACCOUNT ACTIVE</span></div><div class="dash-grid"><div class="dash-card"><small>Account balance</small><strong>$0.00</strong></div><div class="dash-card"><small>Total profit</small><strong>$0.00</strong></div><div class="dash-card"><small>Profit target progress</small><strong>0%</strong></div><div class="dash-card"><small>Trading days</small><strong>0</strong></div></div><div class="dash-panel"><div class="eyebrow">My challenge</div><h2 style="margin:8px 0">No active challenge yet</h2><p class="muted">Choose a challenge and submit your BNB transaction hash. Your payment will remain pending until an administrator verifies it. Challenge activation and live trading connections are not enabled yet.</p><div class="dash-empty">You don't have an active challenge yet. After your payment is verified by the admin, challenge activation will be handled separately.</div><div class="dash-actions"><a class="btn" href="#challenges" id="browseChallenges">Browse challenges</a><button class="btn ghost" id="dashboardLogout">Logout</button></div></div><div class="dash-panel"><div class="eyebrow">Account information</div><p><strong>Email:</strong> <span id="profileEmail" class="muted"></span></p><p><strong>Account status:</strong> <span class="status">Registered</span></p><p class="muted" style="font-size:13px">Dashboard figures are placeholders until challenge tracking and trading data are connected.</p></div></section>
+<section class="wrap dashboard" id="dashboard"><div class="dash-top"><div><div class="eyebrow">Trader workspace</div><h1 style="margin:8px 0">Welcome, <span id="dashName">Trader</span></h1><div class="muted" id="dashEmail"></div></div><span class="status">ACCOUNT ACTIVE</span></div><div class="dash-grid"><div class="dash-card"><small>Account balance</small><strong>$0.00</strong></div><div class="dash-card"><small>Total profit</small><strong>$0.00</strong></div><div class="dash-card"><small>Profit target progress</small><strong>0%</strong></div><div class="dash-card"><small>Trading days</small><strong>0</strong></div></div><div class="dash-panel"><div class="eyebrow">My challenge</div><h2 style="margin:8px 0">No active challenge yet</h2><p class="muted">Choose a challenge and submit your BNB transaction hash. Your payment will remain pending until an administrator verifies it. Challenge activation and live trading connections are not enabled yet.</p><div class="dash-empty">You don't have an active challenge yet. After your payment is verified by the admin, challenge activation will be handled separately.</div><div class="dash-actions"><a class="btn" href="#challenges" id="browseChallenges">Browse challenges</a><button class="btn ghost" id="dashboardLogout">Logout</button></div></div><div class="dash-panel"><div class="eyebrow">Refer & earn</div><h2 style="margin:8px 0">Invite traders to Razakii</h2><p class="muted">Share your personal referral link. Registrations made through your link will be counted here.</p><div class="dash-card" style="margin:14px 0"><small>Your referral link</small><div id="referralLink" style="overflow-wrap:anywhere;font-size:13px;margin:8px 0">Loading your link…</div><button class="btn" type="button" id="copyReferral">Copy referral link</button></div><div class="dash-card"><small>Registered referrals</small><strong id="referralCount">0</strong></div><p class="muted" style="font-size:13px;margin-top:12px">Referral commission rates and payouts have not yet been configured. Registration counts do not guarantee a commission.</p><p id="referralMessage" class="muted" role="status"></p></div><div class="dash-panel"><div class="eyebrow">Account information</div><p><strong>Email:</strong> <span id="profileEmail" class="muted"></span></p><p><strong>Account status:</strong> <span class="status">Registered</span></p><p class="muted" style="font-size:13px">Dashboard figures are placeholders until challenge tracking and trading data are connected.</p></div></section>
 <main class="wrap" id="marketingMain">
 <div class="hero"><div class="eyebrow">Trade with discipline. Grow with confidence.</div><h1>Your skill.<br><span>Our capital.</span><br>Your opportunity.</h1><p>Prove your trading skills through a structured evaluation and work toward a simulated funded account with clear objectives and transparent rules.</p><div class="actions"><a class="btn" href="#challenges">Explore Challenges</a><button class="btn ghost" id="heroRegister">Create free account</button></div></div>
 <div class="stats"><div class="stat"><strong>$100K</strong><small>Largest challenge</small></div><div class="stat"><strong>2 phases</strong><small>Evaluation journey</small></div><div class="stat"><strong>Clear rules</strong><small>Risk-first approach</small></div></div>
@@ -49,6 +49,37 @@ function setMessage(message, isError = false) {
   output.style.color = isError ? '#ff8f8f' : 'var(--green)';
 }
 
+// Remember a referral code from a shared ?ref= link on this device.
+const incomingReferral = new URLSearchParams(window.location.search).get('ref');
+if (incomingReferral && /^[A-Z0-9]{8}$/i.test(incomingReferral)) {
+  localStorage.setItem('razakii_referral_code', incomingReferral.toUpperCase());
+}
+
+async function loadReferralStats() {
+  const linkOutput = document.getElementById('referralLink');
+  const countOutput = document.getElementById('referralCount');
+  const message = document.getElementById('referralMessage');
+  try {
+    const { data, error } = await supabase.rpc('get_my_referral_stats');
+    if (error) throw error;
+    if (!data || !data.length) throw new Error('Referral profile is not ready yet.');
+    const link = window.location.origin + '/?ref=' + data[0].referral_code;
+    linkOutput.textContent = link;
+    countOutput.textContent = Number(data[0].referral_count || 0).toString();
+    document.getElementById('copyReferral').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+        message.textContent = 'Referral link copied. Share it with your friends.';
+      } catch {
+        message.textContent = 'Please copy the referral link manually.';
+      }
+    };
+  } catch (error) {
+    linkOutput.textContent = 'Referral link unavailable';
+    message.textContent = error.message || 'Could not load referral details.';
+  }
+}
+
 function updateAuthUI(session) {
   currentSession = session;
   const dashboard = document.getElementById('dashboard');
@@ -59,6 +90,7 @@ function updateAuthUI(session) {
     document.getElementById('dashName').textContent = session.user.user_metadata?.full_name || 'Trader';
     document.getElementById('dashEmail').textContent = session.user.email || '';
     document.getElementById('profileEmail').textContent = session.user.email || '';
+    loadReferralStats();
     loginButton.textContent = 'Logout';
     registerButton.style.display = 'none';
     loginButton.onclick = async () => {
@@ -119,7 +151,7 @@ document.getElementById('authForm').addEventListener('submit', async event => {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName }, emailRedirectTo: window.location.origin }
+        options: { data: { full_name: fullName, referral_code: localStorage.getItem('razakii_referral_code') || new URLSearchParams(window.location.search).get('ref') || null }, emailRedirectTo: window.location.origin }
       });
       if (error) throw error;
       if (data.session) {
