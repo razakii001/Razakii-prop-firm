@@ -25,10 +25,125 @@
 <section id="rules"><div class="eyebrow">Trade responsibly</div><h2>Rules built around risk</h2><p class="muted">Daily drawdown, maximum drawdown, profit objectives and verification requirements should be clearly displayed before a challenge is offered. Final rules will be configured before launch.</p></section>
 </main>
 <footer><div class="wrap">© 2026 Razakii Prop Firm. All rights reserved. <span style="float:right">Demo website — not a financial service.</span></div></footer>
-<div class="modal" id="authModal"><div class="dialog"><button class="close" id="authClose" aria-label="Close">×</button><div class="eyebrow">Trader access</div><h2 id="authTitle">Create your account</h2><p class="muted" id="authIntro">Register preview for Razakii Prop Firm.</p><form id="authForm"><label for="fullName" id="nameLabel">Full name</label><input id="fullName" autocomplete="name" placeholder="Your full name" required><label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com" required><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required><button class="btn" style="width:100%" type="submit" id="authSubmit">Create account</button></form><p class="muted" id="authSwitch" style="font-size:13px">Already registered? <a href="#" id="switchLogin" style="color:var(--green)">Login</a></p><div class="notice">Preview only: account creation is not connected to a secure authentication database yet. Do not enter a real password.</div><p id="authMessage" role="status" class="muted"></p></div></div>
-<div class="modal" id="modal"><div class="dialog"><button class="close" id="close" aria-label="Close">×</button><div class="eyebrow">Challenge selection</div><h2 id="picked">Selected account</h2><p class="muted">This is a design preview. Registration and checkout will be connected in a later step.</p><button class="btn" id="okay">Okay</button></div></div>
-<script>
-const modal=document.getElementById('modal');document.querySelectorAll('.choose').forEach(b=>b.addEventListener('click',()=>{document.getElementById('picked').textContent=b.dataset.size+' challenge';modal.classList.add('open')}));document.getElementById('close').onclick=()=>modal.classList.remove('open');document.getElementById('okay').onclick=()=>modal.classList.remove('open');modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')});
-const authModal=document.getElementById('authModal');let authMode='register';function openAuth(mode){authMode=mode;document.getElementById('authTitle').textContent=mode==='register'?'Create your account':'Welcome back';document.getElementById('authIntro').textContent=mode==='register'?'Register preview for Razakii Prop Firm.':'Login preview for Razakii Prop Firm.';document.getElementById('nameLabel').style.display=mode==='register'?'block':'none';document.getElementById('fullName').style.display=mode==='register'?'block':'none';document.getElementById('fullName').required=mode==='register';document.getElementById('password').autocomplete=mode==='register'?'new-password':'current-password';document.getElementById('authSubmit').textContent=mode==='register'?'Create account':'Login';document.getElementById('authSwitch').innerHTML=mode==='register'?'Already registered? <a href="#" id="switchLogin" style="color:var(--green)">Login</a>':'New here? <a href="#" id="switchRegister" style="color:var(--green)">Create account</a>';document.getElementById('authMessage').textContent='';authModal.classList.add('open');const link=document.getElementById(mode==='register'?'switchLogin':'switchRegister');if(link)link.onclick=e=>{e.preventDefault();openAuth(mode==='register'?'login':'register')};}document.getElementById('registerOpen').onclick=()=>openAuth('register');document.getElementById('loginOpen').onclick=()=>openAuth('login');document.getElementById('heroRegister').onclick=()=>openAuth('register');document.getElementById('authClose').onclick=()=>authModal.classList.remove('open');authModal.addEventListener('click',e=>{if(e.target===authModal)authModal.classList.remove('open')});document.getElementById('authForm').addEventListener('submit',e=>{e.preventDefault();document.getElementById('authMessage').textContent='This form is a visual preview only. Secure sign-up and login will be enabled after database authentication is connected.';});
+<div class="modal" id="authModal"><div class="dialog"><button class="close" id="authClose" aria-label="Close">×</button><div class="eyebrow">Trader access</div><h2 id="authTitle">Create your account</h2><p class="muted" id="authIntro">Create a secure trader account for Razakii Prop Firm.</p><form id="authForm"><label for="fullName" id="nameLabel">Full name</label><input id="fullName" autocomplete="name" placeholder="Your full name" required><label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com" required><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required><button class="btn" style="width:100%" type="submit" id="authSubmit">Create account</button></form><p class="muted" id="authSwitch" style="font-size:13px">Already registered? <a href="#" id="switchLogin" style="color:var(--green)">Login</a></p><div class="notice">Your account is protected by Supabase Authentication. Never share your password with anyone.</div><p id="authMessage" role="status" class="muted"></p></div></div>
+<div class="modal" id="modal"><div class="dialog"><button class="close" id="close" aria-label="Close">×</button><div class="eyebrow">Challenge selection</div><h2 id="picked">Selected account</h2><p class="muted">Challenge selection is currently a preview. Payments and live trading are not enabled.</p><button class="btn" id="okay">Okay</button></div></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL = 'https://kkqjuegqhmptfixfjvbq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_uJIZoHGSK5x4qHVV7mciyQ_RUOPLRrv';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const modal = document.getElementById('modal');
+document.querySelectorAll('.choose').forEach(button => button.addEventListener('click', () => {
+  document.getElementById('picked').textContent = button.dataset.size + ' challenge';
+  modal.classList.add('open');
+}));
+document.getElementById('close').onclick = () => modal.classList.remove('open');
+document.getElementById('okay').onclick = () => modal.classList.remove('open');
+modal.addEventListener('click', event => { if (event.target === modal) modal.classList.remove('open'); });
+
+const authModal = document.getElementById('authModal');
+const loginButton = document.getElementById('loginOpen');
+const registerButton = document.getElementById('registerOpen');
+let authMode = 'register';
+let currentSession = null;
+
+function setMessage(message, isError = false) {
+  const output = document.getElementById('authMessage');
+  output.textContent = message;
+  output.style.color = isError ? '#ff8f8f' : 'var(--green)';
+}
+
+function updateAuthUI(session) {
+  currentSession = session;
+  if (session?.user) {
+    loginButton.textContent = 'Logout';
+    registerButton.style.display = 'none';
+    loginButton.onclick = async () => {
+      const { error } = await supabase.auth.signOut();
+      if (error) alert(error.message);
+    };
+  } else {
+    loginButton.textContent = 'Login';
+    registerButton.style.display = '';
+    loginButton.onclick = () => openAuth('login');
+  }
+}
+
+function openAuth(mode) {
+  authMode = mode;
+  document.getElementById('authTitle').textContent = mode === 'register' ? 'Create your account' : 'Welcome back';
+  document.getElementById('authIntro').textContent = mode === 'register'
+    ? 'Create a secure trader account for Razakii Prop Firm.'
+    : 'Sign in to your Razakii Prop Firm account.';
+  document.getElementById('nameLabel').style.display = mode === 'register' ? 'block' : 'none';
+  document.getElementById('fullName').style.display = mode === 'register' ? 'block' : 'none';
+  document.getElementById('fullName').required = mode === 'register';
+  document.getElementById('password').autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+  document.getElementById('authSubmit').textContent = mode === 'register' ? 'Create account' : 'Login';
+  document.getElementById('authSwitch').innerHTML = mode === 'register'
+    ? 'Already registered? <a href="#" id="switchLogin" style="color:var(--green)">Login</a>'
+    : 'New here? <a href="#" id="switchRegister" style="color:var(--green)">Create account</a>';
+  setMessage('');
+  authModal.classList.add('open');
+  const link = document.getElementById(mode === 'register' ? 'switchLogin' : 'switchRegister');
+  if (link) link.onclick = event => {
+    event.preventDefault();
+    openAuth(mode === 'register' ? 'login' : 'register');
+  };
+}
+
+registerButton.onclick = () => openAuth('register');
+document.getElementById('heroRegister').onclick = () => openAuth('register');
+loginButton.onclick = () => openAuth('login');
+document.getElementById('authClose').onclick = () => authModal.classList.remove('open');
+authModal.addEventListener('click', event => { if (event.target === authModal) authModal.classList.remove('open'); });
+
+document.getElementById('authForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const submit = document.getElementById('authSubmit');
+  const fullName = document.getElementById('fullName').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  submit.disabled = true;
+  submit.textContent = authMode === 'register' ? 'Creating account…' : 'Signing in…';
+  setMessage('');
+
+  try {
+    if (authMode === 'register') {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName },
+          emailRedirectTo: window.location.origin
+        }
+      });
+      if (error) throw error;
+      if (data.session) {
+        updateAuthUI(data.session);
+        setMessage('Account created successfully. You are now logged in.');
+      } else {
+        setMessage('Registration received. Check your email and confirm your address before logging in.');
+      }
+    } else {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      updateAuthUI(data.session);
+      setMessage('Login successful. Welcome back!');
+      setTimeout(() => { authModal.classList.remove('open'); }, 900);
+    }
+  } catch (error) {
+    setMessage(error.message || 'Something went wrong. Please try again.', true);
+  } finally {
+    submit.disabled = false;
+    submit.textContent = authMode === 'register' ? 'Create account' : 'Login';
+  }
+});
+
+const { data: sessionData } = await supabase.auth.getSession();
+updateAuthUI(sessionData.session);
+supabase.auth.onAuthStateChange((_event, session) => updateAuthUI(session));
 </script>
 </body></html>
