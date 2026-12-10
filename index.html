@@ -105,6 +105,10 @@ function openAuth(mode) {
   };
 }
 
+document.getElementById('browseChallenges').onclick = () => {
+  document.getElementById('dashboard').classList.remove('show');
+  document.getElementById('marketingMain').style.display = '';
+};
 document.getElementById('dashboardLogout').onclick = async () => {
   const { error } = await supabase.auth.signOut();
   if (error) alert(error.message);
