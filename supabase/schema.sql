@@ -42,7 +42,6 @@ create policy "Admin views all payments"
 on public.challenge_payments for select to authenticated
 using (
   (auth.jwt() ->> 'email') = 'Abdulrazakrabiu2@gmail.com'
-  and coalesce((auth.jwt() ->> 'email_confirmed_at'), '') <> ''
 );
 
 -- Only the designated admin can approve/reject records.
@@ -51,11 +50,9 @@ create policy "Admin reviews payments"
 on public.challenge_payments for update to authenticated
 using (
   (auth.jwt() ->> 'email') = 'Abdulrazakrabiu2@gmail.com'
-  and coalesce((auth.jwt() ->> 'email_confirmed_at'), '') <> ''
 )
 with check (
   (auth.jwt() ->> 'email') = 'Abdulrazakrabiu2@gmail.com'
-  and coalesce((auth.jwt() ->> 'email_confirmed_at'), '') <> ''
 );
 
 grant select, insert, update on public.challenge_payments to authenticated;
