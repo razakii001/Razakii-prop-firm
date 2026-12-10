@@ -35,17 +35,13 @@ const SUPABASE_URL = 'https://lledduxqcaeavrgthxjg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nsoGDcY_R3jTBd8f-SyW-Q_wwQfIAs2';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const modal = document.getElementById('modal');
-let selectedChallenge = null;
-document.querySelectorAll('.choose').forEach(button => button.addEventListener('click', () => {
-  selectedChallenge = { size: button.dataset.size, fee: Number(button.dataset.fee) };
-  document.getElementById('picked').textContent = selectedChallenge.size + ' challenge — Entry fee: 
-
 const authModal = document.getElementById('authModal');
+const paymentModal = document.getElementById('modal');
 const loginButton = document.getElementById('loginOpen');
 const registerButton = document.getElementById('registerOpen');
 let authMode = 'register';
 let currentSession = null;
+let selectedChallenge = null;
 
 function setMessage(message, isError = false) {
   const output = document.getElementById('authMessage');
@@ -60,8 +56,7 @@ function updateAuthUI(session) {
   if (session?.user) {
     dashboard.classList.add('show');
     marketing.style.display = 'none';
-    const displayName = session.user.user_metadata?.full_name || 'Trader';
-    document.getElementById('dashName').textContent = displayName;
+    document.getElementById('dashName').textContent = session.user.user_metadata?.full_name || 'Trader';
     document.getElementById('dashEmail').textContent = session.user.email || '';
     document.getElementById('profileEmail').textContent = session.user.email || '';
     loginButton.textContent = 'Logout';
@@ -102,19 +97,13 @@ function openAuth(mode) {
   };
 }
 
-document.getElementById('browseChallenges').onclick = () => {
-  document.getElementById('dashboard').classList.remove('show');
-  document.getElementById('marketingMain').style.display = '';
-};
-document.getElementById('dashboardLogout').onclick = async () => {
-  const { error } = await supabase.auth.signOut();
-  if (error) alert(error.message);
-};
 registerButton.onclick = () => openAuth('register');
-document.getElementById('heroRegister').onclick = () => openAuth('register');
 loginButton.onclick = () => openAuth('login');
+document.getElementById('heroRegister').onclick = () => openAuth('register');
 document.getElementById('authClose').onclick = () => authModal.classList.remove('open');
-authModal.addEventListener('click', event => { if (event.target === authModal) authModal.classList.remove('open'); });
+authModal.addEventListener('click', event => {
+  if (event.target === authModal) authModal.classList.remove('open');
+});
 
 document.getElementById('authForm').addEventListener('submit', async event => {
   event.preventDefault();
@@ -125,21 +114,16 @@ document.getElementById('authForm').addEventListener('submit', async event => {
   submit.disabled = true;
   submit.textContent = authMode === 'register' ? 'Creating account…' : 'Signing in…';
   setMessage('');
-
   try {
     if (authMode === 'register') {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: {
-          data: { full_name: fullName },
-          emailRedirectTo: window.location.origin
-        }
+        options: { data: { full_name: fullName }, emailRedirectTo: window.location.origin }
       });
       if (error) throw error;
       if (data.session) {
         updateAuthUI(data.session);
-        setMessage('Account created successfully. You are now logged in.');
         authModal.classList.remove('open');
       } else {
         setMessage('Registration received. Check your email and confirm your address before logging in.');
@@ -148,8 +132,7 @@ document.getElementById('authForm').addEventListener('submit', async event => {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
       updateAuthUI(data.session);
-      setMessage('Login successful. Welcome back!');
-      setTimeout(() => { authModal.classList.remove('open'); }, 900);
+      authModal.classList.remove('open');
     }
   } catch (error) {
     setMessage(error.message || 'Something went wrong. Please try again.', true);
@@ -159,16 +142,28 @@ document.getElementById('authForm').addEventListener('submit', async event => {
   }
 });
 
-const { data: sessionData } = await supabase.auth.getSession();
-updateAuthUI(sessionData.session);
-supabase.auth.onAuthStateChange((_event, session) => updateAuthUI(session));
-</script>
-</body></html> + selectedChallenge.fee;
-  document.getElementById('paymentMessage').textContent = '';
-  document.getElementById('txHash').value = '';
-  modal.classList.add('open');
-}));
-document.getElementById('close').onclick = () => modal.classList.remove('open');
+document.getElementById('browseChallenges').onclick = () => {
+  document.getElementById('dashboard').classList.remove('show');
+  document.getElementById('marketingMain').style.display = '';
+};
+document.getElementById('dashboardLogout').onclick = async () => {
+  const { error } = await supabase.auth.signOut();
+  if (error) alert(error.message);
+};
+
+document.querySelectorAll('.choose').forEach(button => {
+  button.addEventListener('click', () => {
+    selectedChallenge = { size: button.dataset.size, fee: Number(button.dataset.fee) };
+    document.getElementById('picked').textContent = selectedChallenge.size + ' challenge — Entry fee: $' + selectedChallenge.fee;
+    document.getElementById('paymentMessage').textContent = '';
+    document.getElementById('txHash').value = '';
+    paymentModal.classList.add('open');
+  });
+});
+document.getElementById('close').onclick = () => paymentModal.classList.remove('open');
+paymentModal.addEventListener('click', event => {
+  if (event.target === paymentModal) paymentModal.classList.remove('open');
+});
 document.getElementById('copyWallet').onclick = async () => {
   try {
     await navigator.clipboard.writeText('0x4012d543fbde2918D01fb8156fD291C2B67C2c6a');
@@ -183,7 +178,7 @@ document.getElementById('paymentForm').addEventListener('submit', async event =>
   const submit = document.getElementById('submitPayment');
   const txHash = document.getElementById('txHash').value.trim();
   if (!currentSession?.user) {
-    modal.classList.remove('open');
+    paymentModal.classList.remove('open');
     openAuth('login');
     return;
   }
@@ -203,7 +198,7 @@ document.getElementById('paymentForm').addEventListener('submit', async event =>
       status: 'pending'
     });
     if (error) throw error;
-    message.textContent = 'TXID submitted successfully. Your payment is pending admin verification. Your challenge is not active yet.';
+    message.textContent = 'TXID submitted. Payment is pending admin verification; your challenge is not active yet.';
     document.getElementById('txHash').value = '';
   } catch (error) {
     message.textContent = error.message || 'Could not submit TXID. Please try again.';
@@ -212,128 +207,10 @@ document.getElementById('paymentForm').addEventListener('submit', async event =>
     submit.textContent = 'Submit payment for review';
   }
 });
-modal.addEventListener('click', event => { if (event.target === modal) modal.classList.remove('open'); });
 
-const authModal = document.getElementById('authModal');
-const loginButton = document.getElementById('loginOpen');
-const registerButton = document.getElementById('registerOpen');
-let authMode = 'register';
-let currentSession = null;
-
-function setMessage(message, isError = false) {
-  const output = document.getElementById('authMessage');
-  output.textContent = message;
-  output.style.color = isError ? '#ff8f8f' : 'var(--green)';
-}
-
-function updateAuthUI(session) {
-  currentSession = session;
-  const dashboard = document.getElementById('dashboard');
-  const marketing = document.getElementById('marketingMain');
-  if (session?.user) {
-    dashboard.classList.add('show');
-    marketing.style.display = 'none';
-    const displayName = session.user.user_metadata?.full_name || 'Trader';
-    document.getElementById('dashName').textContent = displayName;
-    document.getElementById('dashEmail').textContent = session.user.email || '';
-    document.getElementById('profileEmail').textContent = session.user.email || '';
-    loginButton.textContent = 'Logout';
-    registerButton.style.display = 'none';
-    loginButton.onclick = async () => {
-      const { error } = await supabase.auth.signOut();
-      if (error) alert(error.message);
-    };
-  } else {
-    dashboard.classList.remove('show');
-    marketing.style.display = '';
-    loginButton.textContent = 'Login';
-    registerButton.style.display = '';
-    loginButton.onclick = () => openAuth('login');
-  }
-}
-
-function openAuth(mode) {
-  authMode = mode;
-  document.getElementById('authTitle').textContent = mode === 'register' ? 'Create your account' : 'Welcome back';
-  document.getElementById('authIntro').textContent = mode === 'register'
-    ? 'Create a secure trader account for Razakii Prop Firm.'
-    : 'Sign in to your Razakii Prop Firm account.';
-  document.getElementById('nameLabel').style.display = mode === 'register' ? 'block' : 'none';
-  document.getElementById('fullName').style.display = mode === 'register' ? 'block' : 'none';
-  document.getElementById('fullName').required = mode === 'register';
-  document.getElementById('password').autocomplete = mode === 'register' ? 'new-password' : 'current-password';
-  document.getElementById('authSubmit').textContent = mode === 'register' ? 'Create account' : 'Login';
-  document.getElementById('authSwitch').innerHTML = mode === 'register'
-    ? 'Already registered? <a href="#" id="switchLogin" style="color:var(--green)">Login</a>'
-    : 'New here? <a href="#" id="switchRegister" style="color:var(--green)">Create account</a>';
-  setMessage('');
-  authModal.classList.add('open');
-  const link = document.getElementById(mode === 'register' ? 'switchLogin' : 'switchRegister');
-  if (link) link.onclick = event => {
-    event.preventDefault();
-    openAuth(mode === 'register' ? 'login' : 'register');
-  };
-}
-
-document.getElementById('browseChallenges').onclick = () => {
-  document.getElementById('dashboard').classList.remove('show');
-  document.getElementById('marketingMain').style.display = '';
-};
-document.getElementById('dashboardLogout').onclick = async () => {
-  const { error } = await supabase.auth.signOut();
-  if (error) alert(error.message);
-};
-registerButton.onclick = () => openAuth('register');
-document.getElementById('heroRegister').onclick = () => openAuth('register');
-loginButton.onclick = () => openAuth('login');
-document.getElementById('authClose').onclick = () => authModal.classList.remove('open');
-authModal.addEventListener('click', event => { if (event.target === authModal) authModal.classList.remove('open'); });
-
-document.getElementById('authForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  const submit = document.getElementById('authSubmit');
-  const fullName = document.getElementById('fullName').value.trim();
-  const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
-  submit.disabled = true;
-  submit.textContent = authMode === 'register' ? 'Creating account…' : 'Signing in…';
-  setMessage('');
-
-  try {
-    if (authMode === 'register') {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { full_name: fullName },
-          emailRedirectTo: window.location.origin
-        }
-      });
-      if (error) throw error;
-      if (data.session) {
-        updateAuthUI(data.session);
-        setMessage('Account created successfully. You are now logged in.');
-        authModal.classList.remove('open');
-      } else {
-        setMessage('Registration received. Check your email and confirm your address before logging in.');
-      }
-    } else {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      updateAuthUI(data.session);
-      setMessage('Login successful. Welcome back!');
-      setTimeout(() => { authModal.classList.remove('open'); }, 900);
-    }
-  } catch (error) {
-    setMessage(error.message || 'Something went wrong. Please try again.', true);
-  } finally {
-    submit.disabled = false;
-    submit.textContent = authMode === 'register' ? 'Create account' : 'Login';
-  }
-});
-
-const { data: sessionData } = await supabase.auth.getSession();
-updateAuthUI(sessionData.session);
+const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+if (sessionError) console.error('Session check failed:', sessionError);
+updateAuthUI(sessionData?.session || null);
 supabase.auth.onAuthStateChange((_event, session) => updateAuthUI(session));
 </script>
 </body></html>
