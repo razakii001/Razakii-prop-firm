@@ -178,7 +178,10 @@ document.getElementById('browseChallenges').onclick = () => {
   document.getElementById('dashboard').classList.remove('show');
   document.getElementById('marketingMain').style.display = '';
 };
-document.getElementById('accountMenuToggle').addEventListener('click', () => { const sidebar = document.getElementById('accountSidebar'); const opened = sidebar.classList.toggle('open'); document.getElementById('accountMenuToggle').setAttribute('aria-expanded', String(opened)); });\ndocument.querySelectorAll('#accountSidebar a').forEach(link => link.addEventListener('click', () => { document.getElementById('accountSidebar').classList.remove('open'); document.getElementById('accountMenuToggle').setAttribute('aria-expanded', 'false'); }));\ndocument.getElementById('sidebarLogout').onclick = async () => { const { error } = await supabase.auth.signOut(); if (error) alert(error.message); };\ndocument.getElementById('dashboardLogout').onclick = async () => {
+document.getElementById('accountMenuToggle').addEventListener('click', () => { const sidebar = document.getElementById('accountSidebar'); const opened = sidebar.classList.toggle('open'); document.getElementById('accountMenuToggle').setAttribute('aria-expanded', String(opened)); });
+document.querySelectorAll('#accountSidebar a').forEach(link => link.addEventListener('click', () => { document.getElementById('accountSidebar').classList.remove('open'); document.getElementById('accountMenuToggle').setAttribute('aria-expanded', 'false'); }));
+document.getElementById('sidebarLogout').onclick = async () => { const { error } = await supabase.auth.signOut(); if (error) alert(error.message); };
+document.getElementById('dashboardLogout').onclick = async () => {
   const { error } = await supabase.auth.signOut();
   if (error) alert(error.message);
 };
